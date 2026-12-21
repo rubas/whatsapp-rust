@@ -61,7 +61,7 @@ wildcards = "deny"
 allow-wildcard-paths = true
 
 skip = [
-    # scheduled-thread-pool 0.2.8 uses parking_lot 0.13. Tokio 1.54.1,
+    # scheduled-thread-pool 0.2.8 uses parking_lot 0.13.
     # r2d2 0.8.10 and dhat 0.3.3 still require the incompatible 0.12 line;
     # changing our direct dependency cannot unify those upstream ranges.
     # Keep only the exact older versions exempt until those parents migrate.
@@ -118,6 +118,8 @@ skip = [
     # directly, so the version is whatever our deps agreed on.
     { name = "bitflags", version = "=1.3.2" },
     { name = "cpufeatures", version = "=0.2.17" },
+    # Tokio 1.55 uses windows-link 0.101. libloading 0.8 and windows-sys 0.61 require 0.2.
+    { name = "windows-link", version = "=0.2.1" },
     { name = "windows-sys", version = "=0.52.0" },
 
     # libcrux-ml-kem 0.0.12 (ML-KEM-1024 for PQXDH) is on hax-lib 0.4. The
