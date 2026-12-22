@@ -32,6 +32,10 @@ allow = [
     "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.8
+# Wasmtime 52 uses this for cache directories in the unpublished oracle tools.
+exceptions = [
+    { name = "option-ext", version = "=0.2.0", allow = ["MPL-2.0"] },
+]
 
 [licenses.private]
 # Skip private workspace members in this audit. This does not provide license
@@ -63,9 +67,6 @@ skip = [
     # asn1-rs-derive/zerofrom-derive use the Syn 2 ABI; yoke-derive 0.8.4
     # uses synstructure 0.14/Syn 3. Keep this build-only split explicit.
     { name = "synstructure", version = "=0.13.2" },
-    { name = "thiserror", version = "=1.0.69" },
-    { name = "thiserror-impl", version = "=1.0.69" },
-    { name = "winnow", version = "=0.7.15" },
 
     { name = "base64", version = "=0.22.1" },
 
@@ -75,10 +76,9 @@ skip = [
     { name = "hashbrown", version = "=0.16.1" },
     { name = "windows-sys", version = "=0.52.0" },
 
-    # Host-oracle tooling and pinned Wasmtime/unwasm use different wasm-tools
-    # lines. Only the host-tooling audit sees both; the shipped graph links
-    # neither duplicate. Collapses when Wasmtime and unwasm move up.
-    { name = "wasm-encoder", version = "=0.254.2" },
+    # Pinned unwasm uses an older wasm-tools line than Wasmtime and the host
+    # tooling. Only the host-tooling audit sees both; the shipped graph links
+    # neither duplicate. Collapses when unwasm moves up.
     { name = "wasmparser", version = "=0.254.2" },
 ]
 

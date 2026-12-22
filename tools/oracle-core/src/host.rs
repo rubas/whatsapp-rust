@@ -132,7 +132,7 @@ where
 /// transition is over. Every sighting after it reads "already broken before
 /// this thread ran", correctly and uselessly.
 pub fn install_memory_watch(store: &mut Store<HostState>) {
-    store.call_hook(|mut context, hook| {
+    store.call_hook(|context, hook| {
         let intact = context.data().watch_intact();
         let strict = context.data().shared.strict_turns();
         let thread = context.data().thread_id;
@@ -148,10 +148,10 @@ pub fn install_memory_watch(store: &mut Store<HostState>) {
                 .set(if strict { intact } else { None });
         } else {
             context.data().shared.left_wasm();
-            note_growth(&mut context);
+            note_growth(&context);
             if intact == Some(false) {
                 let entry = context.data().watch_intact_entering_wasm.get();
-                report_broken_watch(&mut context, entry == Some(true), entry.is_some());
+                report_broken_watch(&context, entry == Some(true), entry.is_some());
             }
             if strict {
                 context.data().shared.scheduler.release(thread);
@@ -166,7 +166,7 @@ pub fn install_memory_watch(store: &mut Store<HostState>) {
 /// Cheap enough for every crossing: one atomic swap unless the size actually
 /// moved. See `SharedHost::growths` for why the size is worth this much
 /// attention.
-fn note_growth(context: &mut wasmtime::StoreContextMut<'_, HostState>) {
+fn note_growth(context: &wasmtime::StoreHookState<'_, HostState>) {
     let Some(size) = context
         .data()
         .memory
@@ -180,14 +180,7 @@ fn note_growth(context: &mut wasmtime::StoreContextMut<'_, HostState>) {
     };
 
     let thread = context.data().thread_id;
-    let frames: Vec<String> = wasmtime::WasmBacktrace::capture(&*context)
-        .frames()
-        .iter()
-        .map(|frame| match frame.func_name() {
-            Some(name) => format!("{name} (f{})", frame.func_index()),
-            None => format!("f{}", frame.func_index()),
-        })
-        .collect();
+    let frames = guest_frames(context);
 
     context.data().shared.record_growth(format!(
         "{previous:#x} -> {size:#x} (+{:#x}) on thread {thread}: {}",
@@ -198,6 +191,18 @@ fn note_growth(context: &mut wasmtime::StoreContextMut<'_, HostState>) {
             frames.join(" <- ")
         }
     ));
+}
+
+/// The guest functions on the stack, innermost first.
+fn guest_frames(context: &wasmtime::StoreHookState<'_, HostState>) -> Vec<String> {
+    wasmtime::WasmBacktrace::capture(context)
+        .frames()
+        .iter()
+        .map(|frame| match frame.func_name() {
+            Some(name) => format!("{name} (f{})", frame.func_index()),
+            None => format!("f{}", frame.func_index()),
+        })
+        .collect()
 }
 
 /// Names the moment a watched span of guest memory stopped holding what it did.
@@ -211,7 +216,7 @@ fn note_growth(context: &mut wasmtime::StoreContextMut<'_, HostState>) {
 /// diagnostic about a fault the host did not cause, and failing the call would
 /// replace the symptom under investigation with a different one.
 fn report_broken_watch(
-    context: &mut wasmtime::StoreContextMut<'_, HostState>,
+    context: &wasmtime::StoreHookState<'_, HostState>,
     wrote_it: bool,
     sound: bool,
 ) {
@@ -239,14 +244,7 @@ fn report_broken_watch(
         }
     }
     let at = watch.at;
-    let frames: Vec<String> = wasmtime::WasmBacktrace::capture(&*context)
-        .frames()
-        .iter()
-        .map(|frame| match frame.func_name() {
-            Some(name) => format!("{name} (f{})", frame.func_index()),
-            None => format!("f{}", frame.func_index()),
-        })
-        .collect();
+    let frames = guest_frames(context);
 
     // How much of memory has gone by the time anyone notices. A healthy image
     // is about 83% zero bytes; the wreck is about 3%. Sampling that here says

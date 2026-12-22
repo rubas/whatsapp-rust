@@ -13,8 +13,8 @@ for verification and coverage boundaries.
   -- -D warnings`, and `cargo test --release -p oracle-core`. Examples are
   included in clippy. Check dependencies with `cargo machete`.
 - Execute captures in release mode: debug Cranelift compilation is too slow
-  for meaningful engine deadlines. Tooling requires Rust 1.95 and stays outside
-  `default-members` and the published MSRV contract.
+  for meaningful engine deadlines. Oracle crates require Rust 1.98 and stay
+  outside `default-members` and the published MSRV contract.
 - Fetch with `cargo xt oracle fetch`. `WA_WASM_DIR` overrides `.cache/wa-wasm`.
   Missing implicit captures may skip locally; corrupt captures and explicit
   overrides must fail. A run printing `skipping:` is not conformance evidence.

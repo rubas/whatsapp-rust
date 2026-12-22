@@ -139,7 +139,7 @@ sha1 = { version = "0.11.0", default-features = false }
 sha2 = { version = "0.11.0", default-features = false }
 wasm-encoder = "0.264"
 wasmparser = { version = "0.264", default-features = false, features = ["std", "validate", "features"] }
-wasmtime = { version = "48.0.11", default-features = false, features = [
+wasmtime = { version = "52.0.0", default-features = false, features = [
     "runtime",
     "anyhow",
     "cranelift",

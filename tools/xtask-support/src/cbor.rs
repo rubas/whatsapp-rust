@@ -66,7 +66,11 @@ pub fn encode(value: &Value) -> Vec<u8> {
 }
 /// Compress bytes using the pinned zstd library, without shelling out.
 pub fn compress(bytes: &[u8]) -> Result<Vec<u8>> {
-    Ok(zstd::stream::encode_all(bytes, 19)?)
+    // Not `encode_all`: since zstd 0.14 it records the length of short inputs,
+    // which would change regenerated fixtures whose payload did not change.
+    let mut encoder = zstd::Encoder::new(Vec::new(), 19)?;
+    std::io::copy(&mut &*bytes, &mut encoder)?;
+    Ok(encoder.finish()?)
 }
 /// Inflate an archive for content comparison.
 pub fn decompress(bytes: &[u8]) -> Result<Vec<u8>> {
