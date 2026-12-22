@@ -32,6 +32,10 @@ allow = [
     "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.8
+# Wasmtime 52 uses this for cache directories in the unpublished oracle tools.
+exceptions = [
+    { name = "option-ext", version = "=0.2.0", allow = ["MPL-2.0"] },
+]
 
 [licenses.private]
 # Skip private workspace members in this audit. This does not provide license
