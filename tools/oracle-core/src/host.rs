@@ -180,14 +180,7 @@ fn note_growth(context: &wasmtime::StoreHookState<'_, HostState>) {
     };
 
     let thread = context.data().thread_id;
-    let frames: Vec<String> = wasmtime::WasmBacktrace::capture(context)
-        .frames()
-        .iter()
-        .map(|frame| match frame.func_name() {
-            Some(name) => format!("{name} (f{})", frame.func_index()),
-            None => format!("f{}", frame.func_index()),
-        })
-        .collect();
+    let frames = guest_frames(context);
 
     context.data().shared.record_growth(format!(
         "{previous:#x} -> {size:#x} (+{:#x}) on thread {thread}: {}",
@@ -198,6 +191,18 @@ fn note_growth(context: &wasmtime::StoreHookState<'_, HostState>) {
             frames.join(" <- ")
         }
     ));
+}
+
+/// The guest functions on the stack, innermost first.
+fn guest_frames(context: &wasmtime::StoreHookState<'_, HostState>) -> Vec<String> {
+    wasmtime::WasmBacktrace::capture(context)
+        .frames()
+        .iter()
+        .map(|frame| match frame.func_name() {
+            Some(name) => format!("{name} (f{})", frame.func_index()),
+            None => format!("f{}", frame.func_index()),
+        })
+        .collect()
 }
 
 /// Names the moment a watched span of guest memory stopped holding what it did.
@@ -239,14 +244,7 @@ fn report_broken_watch(
         }
     }
     let at = watch.at;
-    let frames: Vec<String> = wasmtime::WasmBacktrace::capture(context)
-        .frames()
-        .iter()
-        .map(|frame| match frame.func_name() {
-            Some(name) => format!("{name} (f{})", frame.func_index()),
-            None => format!("f{}", frame.func_index()),
-        })
-        .collect();
+    let frames = guest_frames(context);
 
     // How much of memory has gone by the time anyone notices. A healthy image
     // is about 83% zero bytes; the wreck is about 3%. Sampling that here says
